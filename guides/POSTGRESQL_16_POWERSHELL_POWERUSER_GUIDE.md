@@ -1,11 +1,12 @@
-# POSTGRESQL 16 PowerUser Guide (PowerShell)
+# POSTGRESQL 16 PowerUser guide (PowerShell)
 
 **Last updated**: December 04, 2025<br>
 **Author**: [Paul Namalomba](https://github.com/paulnamalomba)<br>
-  - SESKA Computational Engineer<br>
-  - SEAT Backend Developer<br>
-  - Software Developer<br>
-  - PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
+
+- SESKA Computational Engineer<br>
+- SEAT Backend Developer<br>
+- Software Developer<br>
+- PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
 **Contact**: [kabwenzenamalomba@gmail.com](kabwenzenamalomba@gmail.com)<br>
 **Website**: [paulnamalomba.github.io](https://paulnamalomba.github.io)<br>
 <br>
@@ -15,27 +16,27 @@
 
 ## Overview
 
-PostgreSQL 16 is an advanced open-source relational database with support for ACID transactions, JSON, full-text search, and extensibility. This guide covers installation, configuration, performance tuning, and administration using PowerShell on Windows. Power users need to understand connection pooling, query optimization, backup strategies, and replication for production deployments.
+PostgreSQL 16 is an advanced open-source relational database with support for ACID transactions, JSON, full-text search, and extensibility. This guide covers installation, configuration, performance tuning, and administration using PowerShell on Windows. Production considerations include connection pooling, query optimization, backup strategies, and replication for production deployments.
 
 ## Contents
 
-- [POSTGRESQL 16 PowerUser Guide (PowerShell)](#postgresql-16-poweruser-guide-powershell)
+- [POSTGRESQL 16 PowerUser guide (PowerShell)](#postgresql-16-poweruser-guide-powershell)
   - [Overview](#overview)
   - [Contents](#contents)
   - [Quickstart](#quickstart)
-  - [Key Concepts](#key-concepts)
-  - [Configuration and Best Practices](#configuration-and-best-practices)
-  - [Security Considerations](#security-considerations)
+  - [Key concepts](#key-concepts)
+  - [Configuration and best practices](#configuration-and-best-practices)
+  - [Security considerations](#security-considerations)
   - [Examples](#examples)
-    - [Install and Configure PostgreSQL 16](#install-and-configure-postgresql-16)
-    - [Database and User Management](#database-and-user-management)
-    - [Backup and Restore Operations](#backup-and-restore-operations)
-    - [Query Execution and Analysis](#query-execution-and-analysis)
-    - [Index Management and Optimization](#index-management-and-optimization)
-    - [Maintenance Operations](#maintenance-operations)
+    - [Install and configure PostgreSQL 16](#install-and-configure-postgresql-16)
+    - [Database and user management](#database-and-user-management)
+    - [Backup and restore operations](#backup-and-restore-operations)
+    - [Query execution and analysis](#query-execution-and-analysis)
+    - [Index management and optimization](#index-management-and-optimization)
+    - [Maintenance operations](#maintenance-operations)
   - [Troubleshooting](#troubleshooting)
-  - [Performance and Tuning](#performance-and-tuning)
-  - [References and Further Reading](#references-and-further-reading)
+  - [Performance and tuning](#performance-and-tuning)
+  - [References and further reading](#references-and-further-reading)
 
 ---
 
@@ -48,7 +49,7 @@ PostgreSQL 16 is an advanced open-source relational database with support for AC
 5. **Connect**: `psql -U postgres -d postgres`
 6. **Create database**: `CREATE DATABASE mydb;`
 
-## Key Concepts
+## Key concepts
 
 - **Cluster**: Collection of databases managed by a single PostgreSQL server instance
 - **MVCC (Multi-Version Concurrency Control)**: Allows concurrent reads/writes without locking; each transaction sees a consistent snapshot
@@ -57,9 +58,10 @@ PostgreSQL 16 is an advanced open-source relational database with support for AC
 - **Indexes**: B-tree (default), Hash, GiST, GIN, BRIN for optimizing query performance
 - **Schemas**: Namespaces within a database for organizing tables and objects; default schema is `public`
 
-## Configuration and Best Practices
+## Configuration and best practices
 
 **postgresql.conf** (located in data directory):
+
 ```ini
 # Connection settings
 max_connections = 100
@@ -86,6 +88,7 @@ log_min_duration_statement = 1000      # Log queries > 1 second
 ```
 
 **pg_hba.conf** (host-based authentication):
+
 ```
 # TYPE  DATABASE  USER      ADDRESS         METHOD
 local   all       all                       scram-sha-256
@@ -95,6 +98,7 @@ host    all       all       0.0.0.0/0       scram-sha-256
 ```
 
 **Best Practices**:
+
 - Use connection pooling (PgBouncer) for applications with >100 connections
 - Enable query logging for slow queries (>1000ms)
 - Implement regular VACUUM ANALYZE for table statistics
@@ -102,7 +106,7 @@ host    all       all       0.0.0.0/0       scram-sha-256
 - Create indexes on foreign keys and frequently queried columns
 - Set appropriate work_mem per connection (start with 4MB)
 
-## Security Considerations
+## Security considerations
 
 1. **Authentication**: Use `scram-sha-256` password encryption; avoid `trust` and `md5` methods
 2. **SSL/TLS**: Enforce encrypted connections in production; generate certificates and set `ssl = on`
@@ -113,6 +117,7 @@ host    all       all       0.0.0.0/0       scram-sha-256
 7. **Data Encryption**: Use `pgcrypto` for column-level encryption; enable transparent data encryption (TDE) for data-at-rest
 
 **Create Secure Application User**:
+
 ```sql
 CREATE ROLE appuser WITH LOGIN PASSWORD 'SecurePassword123!';
 CREATE DATABASE appdb OWNER appuser;
@@ -125,7 +130,7 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 ## Examples
 
-### Install and Configure PostgreSQL 16
+### Install and configure PostgreSQL 16
 
 Download, install, and perform initial configuration of PostgreSQL 16 on Windows with service setup and data directory initialization.
 
@@ -159,7 +164,7 @@ Start-Service postgresql-x64-16
 Get-Service postgresql-x64-16 | Select-Object Name, Status, StartType
 ```
 
-### Database and User Management
+### Database and user management
 
 Create databases, users, and schemas with proper permission grants and role management.
 
@@ -202,7 +207,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON TABLES TO readonly_rol
 psql -U postgres -c "\du"
 ```
 
-### Backup and Restore Operations
+### Backup and restore operations
 
 Perform full database backups, compressed backups, and point-in-time recovery setup with automated scheduling.
 
@@ -240,7 +245,7 @@ $principal = New-ScheduledTaskPrincipal -UserID "NT AUTHORITY\SYSTEM" -LogonType
 Register-ScheduledTask -Action $action -Trigger $trigger -Principal $principal -TaskName "PostgreSQL Daily Backup" -Description "Daily PostgreSQL backup"
 ```
 
-### Query Execution and Analysis
+### Query execution and analysis
 
 Execute queries, analyze query plans, and monitor query performance with explain plans and timing.
 
@@ -259,7 +264,7 @@ psql -U postgres -d production_db -c "EXPLAIN ANALYZE SELECT * FROM users WHERE 
 
 # Get table sizes
 psql -U postgres -d production_db -c @"
-SELECT 
+SELECT
     schemaname,
     tablename,
     pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS total_size,
@@ -272,7 +277,7 @@ ORDER BY pg_total_relation_size(schemaname||'.'||tablename) DESC;
 
 # Get index usage statistics
 psql -U postgres -d production_db -c @"
-SELECT 
+SELECT
     schemaname,
     tablename,
     indexname,
@@ -286,7 +291,7 @@ ORDER BY idx_scan DESC;
 
 # Find slow queries (requires pg_stat_statements extension)
 psql -U postgres -d production_db -c @"
-SELECT 
+SELECT
     query,
     calls,
     total_exec_time,
@@ -298,7 +303,7 @@ LIMIT 10;
 "@
 ```
 
-### Index Management and Optimization
+### Index management and optimization
 
 Create, analyze, and maintain indexes for optimal query performance with different index types.
 
@@ -329,7 +334,7 @@ psql -U postgres -d production_db -c "REINDEX TABLE CONCURRENTLY users;"
 
 # Get unused indexes
 psql -U postgres -d production_db -c @"
-SELECT 
+SELECT
     schemaname,
     tablename,
     indexname,
@@ -343,7 +348,7 @@ ORDER BY pg_relation_size(indexrelid) DESC;
 psql -U postgres -d production_db -c "DROP INDEX CONCURRENTLY idx_old_unused_index;"
 ```
 
-### Maintenance Operations
+### Maintenance operations
 
 Perform routine maintenance tasks including VACUUM, ANALYZE, and statistics updates for optimal database health.
 
@@ -365,7 +370,7 @@ psql -U postgres -d production_db -c "REINDEX DATABASE production_db;"
 
 # Check for bloat
 psql -U postgres -d production_db -c @"
-SELECT 
+SELECT
     schemaname,
     tablename,
     pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS size,
@@ -393,6 +398,7 @@ ALTER TABLE users SET (
 ## Troubleshooting
 
 **Connection Refused**:
+
 - **Error**: "could not connect to server: Connection refused"
   - **Check service**: `Get-Service postgresql-x64-16`
   - **Start service**: `Start-Service postgresql-x64-16`
@@ -400,22 +406,26 @@ ALTER TABLE users SET (
   - **Check logs**: `Get-Content "C:\PostgreSQL\data\log\postgresql-*.log" -Tail 50`
 
 **Authentication Failed**:
+
 - **Error**: "FATAL: password authentication failed"
   - **Check pg_hba.conf**: Ensure correct authentication method
   - **Reset password**: `psql -U postgres -c "ALTER USER postgres PASSWORD 'NewPassword123!';"`
   - **Reload config**: `psql -U postgres -c "SELECT pg_reload_conf();"`
 
 **Out of Memory**:
+
 - **Error**: "out of memory" or "could not resize shared memory segment"
   - **Check shared_buffers**: Reduce if >25% of RAM
   - **Check work_mem**: Reduce per-connection memory
   - **Increase system RAM** or reduce max_connections
 
 **Lock Timeouts**:
+
 - **Check blocking queries**:
+
 ```powershell
 psql -U postgres -d production_db -c @"
-SELECT 
+SELECT
     pid,
     usename,
     pg_blocking_pids(pid) AS blocked_by,
@@ -424,16 +434,19 @@ FROM pg_stat_activity
 WHERE cardinality(pg_blocking_pids(pid)) > 0;
 "@
 ```
+
 - **Kill blocking session**: `psql -U postgres -c "SELECT pg_terminate_backend(12345);"`
 
 **Common Logs**:
+
 - PostgreSQL logs: `C:\PostgreSQL\data\log\postgresql-*.log`
 - Windows Event Viewer: Application logs for PostgreSQL service
 - Connection logs: Enable `log_connections = on` in postgresql.conf
 
-## Performance and Tuning
+## Performance and tuning
 
 **Memory Configuration**:
+
 ```ini
 # For 16GB RAM system
 shared_buffers = 4GB              # 25% of RAM
@@ -444,6 +457,7 @@ work_mem = 16MB                   # Per sort/hash operation
 
 **Connection Pooling**:
 Install PgBouncer for connection pooling:
+
 ```powershell
 # Install PgBouncer
 choco install pgbouncer
@@ -468,6 +482,7 @@ net start pgbouncer
 ```
 
 **Query Optimization**:
+
 ```powershell
 # Enable pg_stat_statements extension
 psql -U postgres -d production_db -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"
@@ -484,6 +499,7 @@ Restart-Service postgresql-x64-16
 ```
 
 **Monitoring Commands**:
+
 ```powershell
 # Active connections
 psql -U postgres -c "SELECT count(*) FROM pg_stat_activity;"
@@ -493,7 +509,7 @@ psql -U postgres -c "SELECT pg_database.datname, pg_size_pretty(pg_database_size
 
 # Cache hit ratio (should be >99%)
 psql -U postgres -d production_db -c @"
-SELECT 
+SELECT
     sum(heap_blks_read) as heap_read,
     sum(heap_blks_hit) as heap_hit,
     sum(heap_blks_hit) / (sum(heap_blks_hit) + sum(heap_blks_read)) AS cache_hit_ratio
@@ -504,9 +520,9 @@ FROM pg_statio_user_tables;
 psql -U postgres -d production_db -c "SELECT xact_commit + xact_rollback AS total_transactions FROM pg_stat_database WHERE datname = 'production_db';"
 ```
 
-## References and Further Reading
+## References and further reading
 
-- [PostgreSQL 16 Documentation](https://www.postgresql.org/docs/16/) - Official comprehensive documentation
+- [PostgreSQL 16 Documentation](https://www.postgresql.org/docs/16/) - Official documentation
 - [PostgreSQL Wiki](https://wiki.postgresql.org/wiki/Main_Page) - Community wiki with tutorials and best practices
 - [pgAdmin 4](https://www.pgadmin.org/) - Web-based PostgreSQL administration tool
 - [PostgreSQL Performance Tuning](https://wiki.postgresql.org/wiki/Performance_Optimization) - Performance optimization guide

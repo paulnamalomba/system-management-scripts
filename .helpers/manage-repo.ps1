@@ -306,7 +306,7 @@ function Invoke-Release {
     # Write-Host "========================================" -ForegroundColor Green
     Write-Host ""
     Write-Info "View release on GitHub:"
-    Write-Host "  https://github.com/paulnamalomba/system-management_scripts/releases/tag/$VersionNumber" -ForegroundColor Cyan
+    Write-Host "  https://github.com/paulnamalomba/system-management-scripts/releases/tag/$VersionNumber" -ForegroundColor Cyan
     Write-Host ""
 }
 

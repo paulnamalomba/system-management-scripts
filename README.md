@@ -79,7 +79,7 @@ All guides follow a consistent template with quickstart instructions, key concep
 ## Repository Structure
 
 ```
-system-management_scripts/
+system-management-scripts/
 ├── guides/                  # Technical power user guides
 │   ├── AUTH_SERVICES_*.md   # Enterprise authentication (OAuth2, OIDC, SAML, SCIM)
 │   ├── DOCKER_*.md          # Container management and orchestration
@@ -321,8 +321,8 @@ system-management_scripts/
 - **Step 1. Clone the repository:**
 
 ```powershell
-git clone https://github.com/paulnamalomba/system-management_scripts.git
-cd system-management_scripts
+git clone https://github.com/paulnamalomba/system-management-scripts.git
+cd system-management-scripts
 ```
 
 - **Step 2. Set execution policy (if needed):**
@@ -348,7 +348,7 @@ Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
 notepad $PROFILE
 
 # Add this line to source scripts automatically
-Get-ChildItem "C:\Path\To\system-management_scripts\windows\*.ps1" | ForEach-Object { . $_.FullName }
+Get-ChildItem "C:\Path\To\system-management-scripts\windows\*.ps1" | ForEach-Object { . $_.FullName }
 ```
 
 ---

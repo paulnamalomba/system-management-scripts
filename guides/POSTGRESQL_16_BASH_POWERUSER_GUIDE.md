@@ -1,11 +1,12 @@
-# POSTGRESQL 16 PowerUser Guide (Bash)
+# POSTGRESQL 16 PowerUser guide (Bash)
 
 **Last updated**: December 04, 2025<br>
 **Author**: [Paul Namalomba](https://github.com/paulnamalomba)<br>
-  - SESKA Computational Engineer<br>
-  - SEAT Backend Developer<br>
-  - Software Developer<br>
-  - PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
+
+- SESKA Computational Engineer<br>
+- SEAT Backend Developer<br>
+- Software Developer<br>
+- PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
 **Contact**: [kabwenzenamalomba@gmail.com](kabwenzenamalomba@gmail.com)<br>
 **Website**: [paulnamalomba.github.io](https://paulnamalomba.github.io)<br>
 <br>
@@ -15,27 +16,27 @@
 
 ## Overview
 
-PostgreSQL 16 is an advanced open-source relational database with support for ACID transactions, JSON, full-text search, and extensibility. This guide covers installation, configuration, performance tuning, and administration using Bash on Linux systems. Power users need to understand connection pooling, query optimization, backup strategies, and replication for production deployments.
+PostgreSQL 16 is an advanced open-source relational database with support for ACID transactions, JSON, full-text search, and extensibility. This guide covers installation, configuration, performance tuning, and administration using Bash on Linux systems. Production considerations include connection pooling, query optimization, backup strategies, and replication for production deployments.
 
 ## Contents
 
-- [POSTGRESQL 16 PowerUser Guide (Bash)](#postgresql-16-poweruser-guide-bash)
+- [POSTGRESQL 16 PowerUser guide (Bash)](#postgresql-16-poweruser-guide-bash)
   - [Overview](#overview)
   - [Contents](#contents)
   - [Quickstart](#quickstart)
-  - [Key Concepts](#key-concepts)
-  - [Configuration and Best Practices](#configuration-and-best-practices)
-  - [Security Considerations](#security-considerations)
+  - [Key concepts](#key-concepts)
+  - [Configuration and best practices](#configuration-and-best-practices)
+  - [Security considerations](#security-considerations)
   - [Examples](#examples)
-    - [Install and Configure PostgreSQL 16](#install-and-configure-postgresql-16)
-    - [Database and User Management](#database-and-user-management)
-    - [Backup and Restore Operations](#backup-and-restore-operations)
-    - [Query Execution and Analysis](#query-execution-and-analysis)
-    - [Index Management and Optimization](#index-management-and-optimization)
-    - [Maintenance Operations](#maintenance-operations)
+    - [Install and configure PostgreSQL 16](#install-and-configure-postgresql-16)
+    - [Database and user management](#database-and-user-management)
+    - [Backup and restore operations](#backup-and-restore-operations)
+    - [Query execution and analysis](#query-execution-and-analysis)
+    - [Index management and optimization](#index-management-and-optimization)
+    - [Maintenance operations](#maintenance-operations)
   - [Troubleshooting](#troubleshooting)
-  - [Performance and Tuning](#performance-and-tuning)
-  - [References and Further Reading](#references-and-further-reading)
+  - [Performance and tuning](#performance-and-tuning)
+  - [References and further reading](#references-and-further-reading)
 
 ---
 
@@ -48,7 +49,7 @@ PostgreSQL 16 is an advanced open-source relational database with support for AC
 5. **Switch to postgres user**: `sudo -i -u postgres`
 6. **Connect**: `psql`
 
-## Key Concepts
+## Key concepts
 
 - **Cluster**: Collection of databases managed by a single PostgreSQL server instance
 - **MVCC (Multi-Version Concurrency Control)**: Allows concurrent reads/writes without locking; each transaction sees a consistent snapshot
@@ -57,9 +58,10 @@ PostgreSQL 16 is an advanced open-source relational database with support for AC
 - **Indexes**: B-tree (default), Hash, GiST, GIN, BRIN for optimizing query performance
 - **Schemas**: Namespaces within a database for organizing tables and objects; default schema is `public`
 
-## Configuration and Best Practices
+## Configuration and best practices
 
 **postgresql.conf** (typically `/etc/postgresql/16/main/postgresql.conf` or `/var/lib/pgsql/16/data/postgresql.conf`):
+
 ```ini
 # Connection settings
 max_connections = 100
@@ -86,6 +88,7 @@ log_min_duration_statement = 1000      # Log queries > 1 second
 ```
 
 **pg_hba.conf** (same directory as postgresql.conf):
+
 ```
 # TYPE  DATABASE  USER      ADDRESS         METHOD
 local   all       all                       scram-sha-256
@@ -95,6 +98,7 @@ host    all       all       0.0.0.0/0       scram-sha-256
 ```
 
 **Best Practices**:
+
 - Use connection pooling (PgBouncer) for applications with >100 connections
 - Enable query logging for slow queries (>1000ms)
 - Implement regular VACUUM ANALYZE for table statistics
@@ -102,7 +106,7 @@ host    all       all       0.0.0.0/0       scram-sha-256
 - Create indexes on foreign keys and frequently queried columns
 - Set appropriate work_mem per connection (start with 4MB)
 
-## Security Considerations
+## Security considerations
 
 1. **Authentication**: Use `scram-sha-256` password encryption; avoid `trust` and `md5` methods
 2. **SSL/TLS**: Enforce encrypted connections in production; generate certificates and set `ssl = on`
@@ -113,6 +117,7 @@ host    all       all       0.0.0.0/0       scram-sha-256
 7. **Data Encryption**: Use `pgcrypto` for column-level encryption; enable transparent data encryption (TDE) for data-at-rest
 
 **Create Secure Application User**:
+
 ```sql
 CREATE ROLE appuser WITH LOGIN PASSWORD 'SecurePassword123!';
 CREATE DATABASE appdb OWNER appuser;
@@ -125,7 +130,7 @@ REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 ## Examples
 
-### Install and Configure PostgreSQL 16
+### Install and configure PostgreSQL 16
 
 Install PostgreSQL 16 on Ubuntu/Debian with repository configuration and initial setup.
 
@@ -161,7 +166,7 @@ EOF
 chmod 600 ~/.pgpass
 ```
 
-### Database and User Management
+### Database and user management
 
 Create databases, users, and schemas with proper permission grants and role management.
 
@@ -186,6 +191,18 @@ sudo -u postgres psql -c "GRANT ALL PRIVILEGES ON DATABASE production_db TO admi
 sudo -u postgres psql -c "GRANT CONNECT ON DATABASE production_db TO readwrite_role;"
 sudo -u postgres psql -c "GRANT CONNECT ON DATABASE production_db TO readonly_role;"
 
+# Alter user to set connection limits and expiration
+sudo -u postgres psql -c "ALTER USER app_user CONNECTION LIMIT 50 VALID UNTIL '2025-12-31';"
+sudo -u postgres psql -c "ALTER USER report_user CONNECTION LIMIT 20 VALID UNTIL '2025-12-31';"
+
+# Alter user to certain roles
+sudo -u postgres psql -c "ALTER USER app_user IN ROLE readwrite_role;"
+sudo -u postgres psql -c "ALTER USER report_user IN ROLE readonly_role;"
+
+# Give user a certain role
+sudo -u postgres psql -c "GRANT readwrite_role TO app_user;"
+sudo -u postgres psql -c "GRANT readonly_role TO report_user;"
+
 # Grant schema permissions
 sudo -u postgres psql -d production_db << 'EOF'
 GRANT USAGE ON SCHEMA public TO readwrite_role;
@@ -203,7 +220,7 @@ EOF
 sudo -u postgres psql -c "\du"
 ```
 
-### Backup and Restore Operations
+### Backup and restore operations
 
 Perform full database backups, compressed backups, and point-in-time recovery setup with automated scheduling.
 
@@ -264,7 +281,7 @@ sudo chmod +x /usr/local/bin/pg_backup.sh
 (crontab -l 2>/dev/null; echo "0 2 * * * /usr/local/bin/pg_backup.sh") | crontab -
 ```
 
-### Query Execution and Analysis
+### Query execution and analysis
 
 Execute queries, analyze query plans, and monitor query performance with explain plans and timing.
 
@@ -288,7 +305,7 @@ sudo -u postgres psql -d production_db -c "EXPLAIN ANALYZE SELECT * FROM users W
 
 # Get table sizes
 sudo -u postgres psql -d production_db << 'EOF'
-SELECT 
+SELECT
     schemaname,
     tablename,
     pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS total_size,
@@ -301,7 +318,7 @@ EOF
 
 # Get index usage statistics
 sudo -u postgres psql -d production_db << 'EOF'
-SELECT 
+SELECT
     schemaname,
     tablename,
     indexname,
@@ -315,7 +332,7 @@ EOF
 
 # Find slow queries (requires pg_stat_statements extension)
 sudo -u postgres psql -d production_db << 'EOF'
-SELECT 
+SELECT
     query,
     calls,
     total_exec_time,
@@ -327,7 +344,7 @@ LIMIT 10;
 EOF
 ```
 
-### Index Management and Optimization
+### Index management and optimization
 
 Create, analyze, and maintain indexes for optimal query performance with different index types.
 
@@ -360,7 +377,7 @@ sudo -u postgres psql -d production_db -c "REINDEX TABLE CONCURRENTLY users;"
 
 # Get unused indexes
 sudo -u postgres psql -d production_db << 'EOF'
-SELECT 
+SELECT
     schemaname,
     tablename,
     indexname,
@@ -374,7 +391,7 @@ EOF
 sudo -u postgres psql -d production_db -c "DROP INDEX CONCURRENTLY idx_old_unused_index;"
 ```
 
-### Maintenance Operations
+### Maintenance operations
 
 Perform routine maintenance tasks including VACUUM, ANALYZE, and statistics updates for optimal database health.
 
@@ -398,7 +415,7 @@ sudo -u postgres psql -d production_db -c "REINDEX DATABASE production_db;"
 
 # Check for bloat
 sudo -u postgres psql -d production_db << 'EOF'
-SELECT 
+SELECT
     schemaname,
     tablename,
     pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS size,
@@ -439,6 +456,7 @@ sudo chmod +x /usr/local/bin/pg_maintenance.sh
 ## Troubleshooting
 
 **Connection Refused**:
+
 - **Error**: "could not connect to server: Connection refused"
   - **Check service**: `sudo systemctl status postgresql`
   - **Start service**: `sudo systemctl start postgresql`
@@ -446,22 +464,25 @@ sudo chmod +x /usr/local/bin/pg_maintenance.sh
   - **Check logs**: `sudo tail -f /var/log/postgresql/postgresql-16-main.log`
 
 **Authentication Failed**:
+
 - **Error**: "FATAL: password authentication failed"
   - **Check pg_hba.conf**: `sudo cat /etc/postgresql/16/main/pg_hba.conf`
   - **Reset password**: `sudo -u postgres psql -c "ALTER USER postgres PASSWORD 'NewPassword123!';"`
   - **Reload config**: `sudo systemctl reload postgresql`
 
 **Out of Memory**:
+
 - **Error**: "out of memory" or "could not resize shared memory segment"
   - **Check shared_buffers**: Edit `/etc/postgresql/16/main/postgresql.conf`
   - **Increase shared memory**: Edit `/etc/sysctl.conf` and add `kernel.shmmax = 17179869184`
   - **Apply changes**: `sudo sysctl -p`
 
 **Lock Timeouts**:
+
 ```bash
 # Check blocking queries
 sudo -u postgres psql -d production_db << 'EOF'
-SELECT 
+SELECT
     pid,
     usename,
     pg_blocking_pids(pid) AS blocked_by,
@@ -475,13 +496,15 @@ sudo -u postgres psql -c "SELECT pg_terminate_backend(12345);"
 ```
 
 **Common Logs**:
+
 - PostgreSQL logs: `/var/log/postgresql/postgresql-16-main.log`
 - System logs: `sudo journalctl -u postgresql -n 100`
 - Authentication errors: `sudo grep "authentication failed" /var/log/postgresql/postgresql-16-main.log`
 
-## Performance and Tuning
+## Performance and tuning
 
 **Memory Configuration**:
+
 ```ini
 # For 16GB RAM system (/etc/postgresql/16/main/postgresql.conf)
 shared_buffers = 4GB              # 25% of RAM
@@ -491,6 +514,7 @@ work_mem = 16MB                   # Per sort/hash operation
 ```
 
 **Connection Pooling with PgBouncer**:
+
 ```bash
 # Install PgBouncer
 sudo apt-get install pgbouncer
@@ -519,6 +543,7 @@ sudo systemctl enable pgbouncer
 ```
 
 **Query Optimization**:
+
 ```bash
 # Enable pg_stat_statements extension
 sudo -u postgres psql -d production_db -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements;"
@@ -535,6 +560,7 @@ sudo systemctl restart postgresql
 ```
 
 **Monitoring Commands**:
+
 ```bash
 # Active connections
 sudo -u postgres psql -c "SELECT count(*) FROM pg_stat_activity;"
@@ -544,7 +570,7 @@ sudo -u postgres psql -c "SELECT pg_database.datname, pg_size_pretty(pg_database
 
 # Cache hit ratio (should be >99%)
 sudo -u postgres psql -d production_db << 'EOF'
-SELECT 
+SELECT
     sum(heap_blks_read) as heap_read,
     sum(heap_blks_hit) as heap_hit,
     sum(heap_blks_hit) / (sum(heap_blks_hit) + sum(heap_blks_read)) AS cache_hit_ratio
@@ -555,9 +581,9 @@ EOF
 sudo -u postgres psql -d production_db -c "SELECT xact_commit + xact_rollback AS total_transactions FROM pg_stat_database WHERE datname = 'production_db';"
 ```
 
-## References and Further Reading
+## References and further reading
 
-- [PostgreSQL 16 Documentation](https://www.postgresql.org/docs/16/) - Official comprehensive documentation
+- [PostgreSQL 16 Documentation](https://www.postgresql.org/docs/16/) - Official documentation
 - [PostgreSQL Wiki](https://wiki.postgresql.org/wiki/Main_Page) - Community wiki with tutorials and best practices
 - [pgAdmin 4](https://www.pgadmin.org/) - Web-based PostgreSQL administration tool
 - [PostgreSQL Performance Tuning](https://wiki.postgresql.org/wiki/Performance_Optimization) - Performance optimization guide

@@ -1,14 +1,14 @@
-# Memory-Aware Batching, Threading & MPI Chunking for Large Database Operations
+# Memory-Aware batching, threading & MPI chunking for large database operations
 
 <br>
-**Last updated**: February 16, 2026<br>
-**Author**: [Paul Namalomba](https://github.com/paulnamalomba)<br>
+Last updated: February 16, 2026<br>
+Author: [Paul Namalomba](https://github.com/paulnamalomba)<br>
   - SESKA Computational Engineer<br>
   - SEAT Backend Developer<br>
   - Software Developer<br>
   - PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
-**Contact**: [kabwenzenamalomba@gmail.com](kabwenzenamalomba@gmail.com)<br>
-**Website**: [paulnamalomba.github.io](https://paulnamalomba.github.io)<br>
+Contact: [kabwenzenamalomba@gmail.com](kabwenzenamalomba@gmail.com)<br>
+Website: [paulnamalomba.github.io](https://paulnamalomba.github.io)<br>
 <br>
 [![Language: Python](https://img.shields.io/badge/Language-Python-3776AB.svg)](https://www.python.org/)
 <!-- [![Language: C++](https://img.shields.io/badge/Language-C%2B%2B-blue.svg)](https://learn.microsoft.com/cpp) -->
@@ -19,55 +19,57 @@
 
 ## Context
 
-We innovated this idea at database-level for our platform (SEAT) backend. That platform is written in Python with the Django framework, and uses PostgreSQL as the database engine. We had to perform bulk updates on tables with millions of rows, and found that naive/server-native/pessimistic approaches either exhausted RAM, underutilised the CPU, or saturated server disk I/O leading to quite frankly, insane performance inefficiencies that trickle down into affecting platform availability and uptime. This guide distills our solution into a general-purpose algorithm that can be applied in any language or database context. With examples given in both Python and C++, and a detailed numerical breakdown of how the algorithm adapts to different RAM profiles and data sizes, this guide is a practical resource for developers facing similar challenges with large database operations. The three-stage pipeline we present — *Memory-Aware Batching → Thread-Level Buffering → MPI Core-Level Chunking* — is designed to dynamically adapt to available system resources, ensuring efficient processing without overwhelming the server.
+We developed this approach while working on the SEAT backend, which uses Python, Django, and PostgreSQL. Bulk updates across millions of rows exhausted RAM, left CPU capacity unused, or saturated disk I/O. Those bottlenecks affected platform availability and uptime.
 
-## Foundational Assumptions
+The pipeline has three stages: memory-aware batching, thread-level buffering, and MPI core-level chunking. Each stage adjusts its workload to the available resources. The numerical examples show how batch and chunk sizes change with RAM and data volume. The Python implementation is included; a C++ implementation is planned.
 
-The algorithm presented here is a self-tuning algorithm with respect to the host machine characteristics: it reads total **available physical RAM**, reserves a **10% safety overhead**, **partitions the remaining budget into lightweight thread buffers**, and then **distributes each buffer's workload across logical cores via MPI scatter/gather**. We assume disk I/O throughput is that of a PCIe Gen 4 NVMe at ~5.5 GB/s maximum. This is factored into the algorithm so that neither the storage subsystem nor the memory subsystem becomes the bottleneck.
+## Foundational assumptions
+
+The algorithm presented here is a self-tuning algorithm with respect to the host machine characteristics: it reads total available physical RAM, reserves a 10% safety overhead, partitions the remaining budget into lightweight thread buffers, and then distributes each buffer's workload across logical cores via MPI scatter/gather. We assume disk I/O throughput is that of a PCIe Gen 4 NVMe at ~5.5 GB/s maximum. This is factored into the algorithm so that neither the storage subsystem nor the memory subsystem becomes the bottleneck.
 
 Two real-world scenarios are analysed in detail:
 
-| Scenario | Total data | Row size | Row count |
-|----------|-----------|----------|-----------|
-| **A** — Heavy update | 10 GB | 5 KB | 2 097 152 rows |
-| **B** — Moderate update | 3 GB | 20 KB | 157 286 rows |
+| Scenario                | Total data | Row size | Row count      |
+| ----------------------- | ---------- | -------- | -------------- |
+| **A** — Heavy update    | 10 GB      | 5 KB     | 2 097 152 rows |
+| **B** — Moderate update | 3 GB       | 20 KB    | 157 286 rows   |
 
-Each scenario is evaluated against three theoretical RAM profiles: **24 GB**, **8 GB**, and **4 GB**.
+Each scenario is evaluated against three theoretical RAM profiles: 24 GB, 8 GB, and 4 GB.
 
 ## Contents
 
-- [Memory-Aware Batching, Threading \& MPI Chunking for Large Database Operations](#memory-aware-batching-threading--mpi-chunking-for-large-database-operations)
+- [Memory-Aware batching, threading \& MPI chunking for large database operations](#memory-aware-batching-threading--mpi-chunking-for-large-database-operations)
   - [Context](#context)
-  - [Foundational Assumptions](#foundational-assumptions)
+  - [Foundational assumptions](#foundational-assumptions)
   - [Contents](#contents)
-  - [1) Problem Statement \& Hardware Model](#1-problem-statement--hardware-model)
-  - [2) The Three-Stage Pipeline](#2-the-three-stage-pipeline)
-  - [3) Stage 1 — Memory-Aware Batch Sizing Algorithm](#3-stage-1--memory-aware-batch-sizing-algorithm)
-  - [4) Stage 2 — Thread-Level Buffer Partitioning](#4-stage-2--thread-level-buffer-partitioning)
-  - [5) Stage 3 — MPI Core-Level Chunking](#5-stage-3--mpi-core-level-chunking)
-  - [6) Disk I/O Constraint — NVMe Throughput Gate](#6-disk-io-constraint--nvme-throughput-gate)
-  - [7) Worked Scenarios — Numerical Breakdown](#7-worked-scenarios--numerical-breakdown)
-    - [Scenario A — Heavy Update (10 GB / 5 KB rows → 2 097 152 rows)](#scenario-a--heavy-update-10-gb--5-kb-rows--2-097-152-rows)
-    - [Scenario B — Moderate Update (3 GB / 20 KB rows → 157 286 rows)](#scenario-b--moderate-update-3-gb--20-kb-rows--157-286-rows)
-    - [Discussion — Why Does Total I/O Time Converge Across All RAM Sizes?](#discussion--why-does-total-io-time-converge-across-all-ram-sizes)
-  - [8) Python Reference Implementation](#8-python-reference-implementation)
-  - [9) Performance Notes \& Pitfalls](#9-performance-notes--pitfalls)
+  - [1) Problem statement \& hardware model](#1-problem-statement--hardware-model)
+  - [2) The Three-Stage pipeline](#2-the-three-stage-pipeline)
+  - [3) Stage 1 — Memory-Aware batch sizing algorithm](#3-stage-1--memory-aware-batch-sizing-algorithm)
+  - [4) Stage 2 — Thread-Level buffer partitioning](#4-stage-2--thread-level-buffer-partitioning)
+  - [5) Stage 3 — MPI Core-Level chunking](#5-stage-3--mpi-core-level-chunking)
+  - [6) Disk I/O constraint — NVMe throughput gate](#6-disk-io-constraint--nvme-throughput-gate)
+  - [7) Worked scenarios — numerical breakdown](#7-worked-scenarios--numerical-breakdown)
+    - [Scenario A — heavy update (10 GB / 5 KB rows → 2 097 152 rows)](#scenario-a--heavy-update-10-gb--5-kb-rows--2-097-152-rows)
+    - [Scenario B — moderate update (3 GB / 20 KB rows → 157 286 rows)](#scenario-b--moderate-update-3-gb--20-kb-rows--157-286-rows)
+    - [Discussion — why does total I/O time converge across all RAM sizes?](#discussion--why-does-total-io-time-converge-across-all-ram-sizes)
+  - [8) Python reference implementation](#8-python-reference-implementation)
+  - [9) Performance notes \& pitfalls](#9-performance-notes--pitfalls)
   - [References](#references)
 
 ---
 
-## 1) Problem Statement & Hardware Model
+## 1) Problem statement & hardware model
 
 You have a database with `N` rows, each of size `R` bytes, requiring a bulk update of total size `D = N × R`. The machine has:
 
-| Parameter | Symbol | Typical values |
-|-----------|--------|---------------|
-| Total physical RAM | `RAM_total` | 4 GB / 8 GB / 24 GB |
-| OS + base process overhead | `RAM_os` | ~1.5 GB (Windows), ~0.8 GB (Linux) |
-| Safety overhead (always reserved) | `α` | 10 % of `RAM_total` |
-| Logical CPU cores | `C` | 4 / 8 / 16 |
-| Disk sequential read/write | `IO_max` | ~5.5 GB/s (PCIe Gen 4 NVMe SSD) |
-| Disk queue depth (NVMe) | `QD` | 32–64 |
+| Parameter                         | Symbol      | Typical values                     |
+| --------------------------------- | ----------- | ---------------------------------- |
+| Total physical RAM                | `RAM_total` | 4 GB / 8 GB / 24 GB                |
+| OS + base process overhead        | `RAM_os`    | ~1.5 GB (Windows), ~0.8 GB (Linux) |
+| Safety overhead (always reserved) | `α`         | 10 % of `RAM_total`                |
+| Logical CPU cores                 | `C`         | 4 / 8 / 16                         |
+| Disk sequential read/write        | `IO_max`    | ~5.5 GB/s (PCIe Gen 4 NVMe SSD)    |
+| Disk queue depth (NVMe)           | `QD`        | 32–64                              |
 
 The **usable budget** or in other words **maximum expendable data-effort** for the batcher is:
 
@@ -79,53 +81,40 @@ This is the ceiling the algorithm must never exceed.
 
 ---
 
-## 2) The Three-Stage Pipeline
+## 2) The Three-Stage pipeline
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                        DATA SOURCE  (D bytes)                       │
-└───────────────────────────────┬─────────────────────────────────────┘
-                                │
-                 ┌──────────────▼──────────────┐
-                 │      STAGE 1: BATCHER       │   ← RAM-aware
-                 │    Splits D into N_batch    │     batch_size ≤ RAM_usable
-                 │     sequential batches      │
-                 └──────────────┬──────────────┘
-                                │  one batch at a time
-                    ┌───────────▼───────────┐
-                    │   STAGE 2: THREADER   │   ← buffer partitioning
-                    │   Splits batch into   │     T lightweight threads
-                    │  thread_buf = batch/T │
-                    └───────────┬───────────┘
-                                │  T concurrent buffers (lightweight threads)
-              ┌─────────────────┼─────────────────┐
-              │                 │                 │
-    ┌─────────▼──────┐ ┌───────▼────────┐ ┌──────▼─────────┐
-    │  STAGE 3: MPI  │ │  STAGE 3: MPI  │ │  STAGE 3: MPI  │
-    │  chunk = buf/C │ │  chunk = buf/C │ │  chunk = buf/C │
-    │  → core 0..C-1 │ │  → core 1..C-1 │ │  → core 2..C-1 │
-    └────────────────┘ └────────────────┘ └────────────────┘
-              │                 │                 │
-              └─────────────────┼─────────────────┘
-                                │
-                    ┌───────────▼───────────┐
-                    │   COMMIT / WRITE-BACK │   ← disk I/O gated
-                    └───────────────────────┘
+```mermaid
+flowchart TB
+  D["DATA SOURCE<br/>(D bytes)"]
+  B["STAGE 1: BATCHER<br/>Splits D into N_batch sequential batches<br/>RAM-aware: batch_size ≤ RAM_usable"]
+  T["STAGE 2: THREADER<br/>thread_buf = batch / T<br/>T lightweight threads"]
+  M1["STAGE 3: MPI<br/>buffer 1: chunk = buf / C<br/>scattered to C cores"]
+  M2["STAGE 3: MPI<br/>buffer 2: chunk = buf / C<br/>scattered to C cores"]
+  M3["STAGE 3: MPI<br/>buffer T: chunk = buf / C<br/>scattered to C cores"]
+  W["COMMIT / WRITE-BACK<br/>disk I/O gated"]
+  D --> B
+  B -->|"one batch at a time"| T
+  T -->|"thread 1"| M1
+  T -->|"thread 2"| M2
+  T -->|"thread T"| M3
+  M1 --> W
+  M2 --> W
+  M3 --> W
 ```
 
 Each stage enforces a different resource constraint:
 
-| Stage | Governs | Constraint |
-|-------|---------|------------|
-| Batcher | RAM ceiling | `batch_size ≤ RAM_usable` |
-| Threader | Concurrency | `thread_buffer = batch_size / T` |
-| MPI Chunker | Core utilisation | `chunk = thread_buffer / C` |
+| Stage       | Governs          | Constraint                       |
+| ----------- | ---------------- | -------------------------------- |
+| Batcher     | RAM ceiling      | `batch_size ≤ RAM_usable`        |
+| Threader    | Concurrency      | `thread_buffer = batch_size / T` |
+| MPI Chunker | Core utilisation | `chunk = thread_buffer / C`      |
 
 ---
 
-## 3) Stage 1 — Memory-Aware Batch Sizing Algorithm
+## 3) Stage 1 — Memory-Aware batch sizing algorithm
 
-The batcher answers one question: *how many rows can I hold in RAM at once without exceeding the usable budget?*
+The batcher answers one question: _how many rows can I hold in RAM at once without exceeding the usable budget?_
 
 **Algorithm:**
 
@@ -143,12 +132,13 @@ OUTPUT: batch_size (bytes), rows_per_batch, num_batches
 The batch size dynamically adapts: on a 24 GB machine you get large batches (few iterations), on a 4 GB machine you get small batches (many iterations). The total work is identical; only the iteration count changes.
 
 Notes:
+
 - `RAM_os` should be measured, not assumed. On Windows, use `GlobalMemoryStatusEx`; on Linux, read `/proc/meminfo`. In Python, `psutil.virtual_memory()` provides this portably.
 - The 10 % overhead (`α = 0.10`) absorbs transient allocations: serialisation buffers, ORM object headers, GC pressure spikes.
 
 ---
 
-## 4) Stage 2 — Thread-Level Buffer Partitioning
+## 4) Stage 2 — Thread-Level buffer partitioning
 
 Once a batch is loaded into RAM, it is subdivided into `T` independent thread buffers. Each thread operates on a non-overlapping slice of the batch.
 
@@ -174,13 +164,14 @@ T must either be chosen based on your target buffer size (`thread_buffer_size`) 
 A better way would be to choose `thread_buffer_size` first (e.g. 50 MB), then derive `T = floor(batch_size / thread_buffer_size)`, capping at `C`.
 
 Notes:
+
 - In `Python`, the GIL prevents true parallel CPU execution across threads. Use `multiprocessing` or `concurrent.futures.ProcessPoolExecutor` for CPU-bound work. For I/O-bound database calls, `threading` / `ThreadPoolExecutor` is effective because the GIL is released during I/O waits.
 - In `C++`, `std::thread` or OpenMP libraries give true shared-memory parallelism without a GIL.
 - GIL: Global Interpreter Lock disallows more than 1 thread to control the process [read more @ https://realpython.com/python-gil/](https://realpython.com/python-gil).
 
 ---
 
-## 5) Stage 3 — MPI Core-Level Chunking
+## 5) Stage 3 — MPI Core-Level chunking
 
 Each thread buffer is further decomposed into `C` chunks, one per logical core, distributed via MPI `Scatter` / `Gather` (or in a shared-memory context, via OpenMP work-sharing).
 
@@ -207,21 +198,22 @@ chunk_size = 50 MB / 10 = 5 MB per core
 **All 10 cores execute concurrently. Wall-clock time for this thread's work drops to ≈ 1/10th of sequential.**
 
 Notes:
+
 - MPI ranks can span multiple nodes (distributed memory) or be confined to a single node (shared memory). For database batching on a single server, `MPI_COMM_WORLD` maps to local cores.
 - Prefer `MPI_Scatterv` / `MPI_Gatherv` when chunk sizes are uneven (remainder rows).
 - In Python, `mpi4py` provides full MPI bindings. In C++, use the native MPI C API or Boost.MPI.
 
 ---
 
-## 6) Disk I/O Constraint — NVMe Throughput Gate
+## 6) Disk I/O constraint — NVMe throughput gate
 
 Even with unlimited RAM and cores, the disk is the final bottleneck. A PCIe Gen 4 NVMe SSD delivers:
 
-| Metric | Value |
-|--------|-------|
-| Sequential read | ~5.5 GB/s |
-| Sequential write | ~5.0 GB/s |
-| Random 4K read (QD32) | ~700K IOPS → ~2.7 GB/s |
+| Metric                 | Value                  |
+| ---------------------- | ---------------------- |
+| Sequential read        | ~5.5 GB/s              |
+| Sequential write       | ~5.0 GB/s              |
+| Random 4K read (QD32)  | ~700K IOPS → ~2.7 GB/s |
 | Random 4K write (QD32) | ~500K IOPS → ~1.9 GB/s |
 
 Database writes are typically **random** (updating rows at arbitrary offsets), so effective throughput may drop to ~1.5–2.5 GB/s depending on the database engine and WAL configuration.
@@ -238,61 +230,67 @@ In practice, the database engine's write-ahead log (WAL) and `fsync` latency nat
 
 ---
 
-## 7) Worked Scenarios — Numerical Breakdown
+## 7) Worked scenarios — numerical breakdown
 
 Assumptions for all scenarios:
+
 - `RAM_os` = 1.5 GB (Windows with typical services)
 - `α` = 0.10 (10 % safety overhead)
 - `C` = 8 logical cores
 - `T` = 8 threads (1 thread per core, CPU-bound model)
 - `thread_buffer_size` = 50 MB
 
-### Scenario A — Heavy Update (10 GB / 5 KB rows → 2 097 152 rows)
+### Scenario A — heavy update (10 GB / 5 KB rows → 2 097 152 rows)
 
-| Machine | RAM_total | RAM_usable | batch_size | rows/batch | num_batches | thread_buf | chunk/core |
-|---------|-----------|-----------|------------|------------|-------------|------------|------------|
-| **24 GB** | 24 GB | 24 − 1.5 − 2.4 = **20.1 GB** | 10 GB (data fits ×2) | 2 097 152 (all) | **1** | 1.25 GB | 160 MB |
-| **8 GB** | 8 GB | 8 − 1.5 − 0.8 = **5.7 GB** | 5.7 GB | 1 196 236 | **2** | 731 MB | 91.4 MB |
-| **4 GB** | 4 GB | 4 − 1.5 − 0.4 = **2.1 GB** | 2.1 GB | 440 401 | **5** | 268 MB | 33.6 MB |
+| Machine   | RAM_total | RAM_usable                   | batch_size           | rows/batch      | num_batches | thread_buf | chunk/core |
+| --------- | --------- | ---------------------------- | -------------------- | --------------- | ----------- | ---------- | ---------- |
+| **24 GB** | 24 GB     | 24 − 1.5 − 2.4 = **20.1 GB** | 10 GB (data fits ×2) | 2 097 152 (all) | **1**       | 1.25 GB    | 160 MB     |
+| **8 GB**  | 8 GB      | 8 − 1.5 − 0.8 = **5.7 GB**   | 5.7 GB               | 1 196 236       | **2**       | 731 MB     | 91.4 MB    |
+| **4 GB**  | 4 GB      | 4 − 1.5 − 0.4 = **2.1 GB**   | 2.1 GB               | 440 401         | **5**       | 268 MB     | 33.6 MB    |
 
 Observations (Different Buffer Sizes & Iteration Counts):
+
 - The 24 GB machine loads the entire 10 GB dataset in a single batch with ~10 GB headroom remaining. No iteration needed.
 - The 8 GB machine runs 2 batches. Each batch fills ~5.7 GB, processes it across 8 cores, commits, then loads the next.
 - The 4 GB machine runs 5 batches of ~2.1 GB each. More iterations but each is fully parallelised.
 
 I/O check (worst case, random writes at ~2 GB/s):
+
 - 24 GB: 10 GB / 2 GB/s = **5.0 s** wall-clock per **write function call**.
-- 8 GB: 5.7 GB / 2 GB/s = **2.85 s** per batch × 2 = **5.7 s** total per **write function call**. 
+- 8 GB: 5.7 GB / 2 GB/s = **2.85 s** per batch × 2 = **5.7 s** total per **write function call**.
 - 4 GB: 2.1 GB / 2 GB/s = **1.05 s** per batch × 5 = **5.25 s** total per **write function call**.
 
 All converge to roughly the same total I/O time — the disk is the equaliser.
 
 Observations (Same Buffer Sizes):
+
 - The 24 GB machine loads the entire 10 GB dataset in 25 batches (`8 x 50 MB = 400 MB` each) with ~10 GB headroom remaining. No iteration needed.
 - The 8 GB machine runs 25 batches (`8 x 50 MB = 400 MB` each). but can only load 14 batches at a time. Means 1 iterations of 14 batches then another of 11 batches.
 - The 4 GB machine runs 25 batches (`8 x 50 MB = 400 MB` each), but can only load 5 batches at a time. Means 5 iterations of 5 batches each.
 
 I/O check (worst case, random writes at ~2 GB/s):
+
 - 24 GB: 10 GB / 2 GB/s = **5.0 s** wall-clock per **write function call**.
-- 8 GB: 5.7 GB / 2 GB/s = **2.85 s** per batch × 2 = **5.7 s** total per **write function call**. 
+- 8 GB: 5.7 GB / 2 GB/s = **2.85 s** per batch × 2 = **5.7 s** total per **write function call**.
 - 4 GB: 2.1 GB / 2 GB/s = **1.05 s** per batch × 5 = **5.25 s** total per **write function call**.
 
 All converge to roughly the same total I/O time — the disk is the equaliser.
 
-### Scenario B — Moderate Update (3 GB / 20 KB rows → 157 286 rows)
+### Scenario B — moderate update (3 GB / 20 KB rows → 157 286 rows)
 
-| Machine | RAM_total | RAM_usable | batch_size | rows/batch | num_batches | thread_buf | chunk/core |
-|---------|-----------|-----------|------------|------------|-------------|------------|------------|
-| **24 GB** | 24 GB | 20.1 GB | 3 GB (all) | 157 286 (all) | **1** | 384 MB | 48 MB |
-| **8 GB** | 8 GB | 5.7 GB | 3 GB (all) | 157 286 (all) | **1** | 384 MB | 48 MB |
-| **4 GB** | 4 GB | 2.1 GB | 2.1 GB | 110 100 | **2** | 268 MB | 33.6 MB |
+| Machine   | RAM_total | RAM_usable | batch_size | rows/batch    | num_batches | thread_buf | chunk/core |
+| --------- | --------- | ---------- | ---------- | ------------- | ----------- | ---------- | ---------- |
+| **24 GB** | 24 GB     | 20.1 GB    | 3 GB (all) | 157 286 (all) | **1**       | 384 MB     | 48 MB      |
+| **8 GB**  | 8 GB      | 5.7 GB     | 3 GB (all) | 157 286 (all) | **1**       | 384 MB     | 48 MB      |
+| **4 GB**  | 4 GB      | 2.1 GB     | 2.1 GB     | 110 100       | **2**       | 268 MB     | 33.6 MB    |
 
 Observations:
+
 - Both the 24 GB and 8 GB machines fit the entire 3 GB payload in one batch.
 - Only the 4 GB machine needs 2 batches.
 - Larger row sizes (20 KB) mean fewer rows and lower ORM overhead per row.
 
-### Discussion — Why Does Total I/O Time Converge Across All RAM Sizes?
+### Discussion — why does total I/O time converge across all RAM sizes?
 
 This is the most important insight in the entire guide. Notice that whether we use 24 GB, 8 GB, or 4 GB of RAM — and whether we use variable or fixed buffer sizes — the total wall-clock time for disk writes always lands at roughly **5 seconds** for Scenario A. This is not a coincidence. It is a mathematical inevitability. So you do not have to have a MEGA RAM machine to achieve good performance on large database operations. The algorithm adapts to the RAM you have, and the disk I/O time converges to the same value, based on smart batching and parallelism. The key would actually be a faster SSD and faster RAM, perhaps faster PostgreSQL configuration such as dedicated RAM pool (e.g. WAL settings, checkpoint intervals) to reduce the I/O bottleneck.
 
@@ -314,45 +312,35 @@ Total I/O time  =  Total data  ÷  Disk throughput
 
 This holds no matter how you slice the data. Think of it as a funnel:
 
-```
-        ┌──────────────────────┐
-        │    RAM (wide top)    │   ← batching: variable, adapts to machine
-        │  ████████████████    │
-        └──────────┬───────────┘
-                   │
-           ┌───────▼───────┐
-           │  CPU / Cores  │       ← threading + MPI: fast, parallel
-           │  ████████████ │
-           └───────┬───────┘
-                   │
-              ┌────▼────┐
-              │  DISK   │          ← fixed throughput: ~2 GB/s
-              │  █████  │            this is the narrow spout
-              └─────────┘
+```mermaid
+flowchart TB
+  R["RAM: the wide top<br/>batching: variable, adapts to the machine"]
+  C["CPU / cores<br/>threading + MPI: fast, parallel"]
+  K["DISK: the narrow spout<br/>fixed throughput ≈ 2 GB/s"]
+  R -->|"prepared batches"| C
+  C -->|"rows to write"| K
 ```
 
-RAM and cores control how fast you *prepare* data (compute phase: ORM serialisation, row transforms, query construction). But for database bulk writes, compute cost is microseconds-per-row while disk I/O is the dominant wall-clock cost by orders of magnitude. The compute phase is effectively instantaneous relative to the I/O phase.
+RAM and cores control how fast you _prepare_ data (compute phase: ORM serialisation, row transforms, query construction). But for database bulk writes, compute cost is microseconds-per-row while disk I/O is the dominant wall-clock cost by orders of magnitude. The compute phase is effectively instantaneous relative to the I/O phase.
 
 **Where more RAM does provide a measurable (but small) advantage:**
 
-| Benefit | Mechanism | Magnitude |
-|---------|-----------|-----------|
-| Fewer `COMMIT` / `fsync` round-trips | Each transaction commit forces a WAL flush; fewer batches = fewer flushes | ~0.1–5 ms per commit |
-| Less orchestration overhead | Fewer batch loop iterations, fewer `ProcessPoolExecutor` startups | ~10–50 ms per batch |
-| Better CPU cache locality | One large contiguous buffer vs many small ones reduces L2/L3 cache misses | Marginal for I/O-bound work |
-| Reduced context switching | Fewer batch transitions = fewer OS scheduler interruptions | ~1–10 ms per switch |
+| Benefit                              | Mechanism                                                                 | Magnitude                   |
+| ------------------------------------ | ------------------------------------------------------------------------- | --------------------------- |
+| Fewer `COMMIT` / `fsync` round-trips | Each transaction commit forces a WAL flush; fewer batches = fewer flushes | ~0.1–5 ms per commit        |
+| Less orchestration overhead          | Fewer batch loop iterations, fewer `ProcessPoolExecutor` startups         | ~10–50 ms per batch         |
+| Better CPU cache locality            | One large contiguous buffer vs many small ones reduces L2/L3 cache misses | Marginal for I/O-bound work |
+| Reduced context switching            | Fewer batch transitions = fewer OS scheduler interruptions                | ~1–10 ms per switch         |
 
 These savings total perhaps **50–200 ms** across the entire 10 GB operation — negligible against **5 000 ms** of disk I/O. The disk is the equaliser.
 
-**When does more RAM actually matter?** When the *compute* phase is expensive relative to I/O — for example, if each row requires a heavy cryptographic hash, a machine learning inference, or a complex geometric transform before writing. In that case, larger batches mean fewer re-initialisations of the compute pipeline, and the CPU (not the disk) becomes the bottleneck. For straightforward database `UPDATE` / `INSERT` operations, the disk dominates.
+**When does more RAM actually matter?** When the _compute_ phase is expensive relative to I/O — for example, if each row requires a heavy cryptographic hash, a machine learning inference, or a complex geometric transform before writing. In that case, larger batches mean fewer re-initialisations of the compute pipeline, and the CPU (not the disk) becomes the bottleneck. For straightforward database `UPDATE` / `INSERT` operations, the disk dominates.
 
 **Scaling context — per-process view:** The numbers above are for a single process (i.e. one function call writing row-level data in bulk to the database). In a real system with a module that performs hundreds of Django `filter → update → save` operations, each call independently hits this same I/O floor. If you have 100 such calls each writing 10 GB, the total time is ~100 × 5 s = **500 s** (~8.3 minutes), regardless of RAM. The only way to reduce this is to upgrade the disk (PCIe Gen 5, RAID-0 striping) or reduce the total data volume.
 
-
-
 ---
 
-## 8) Python Reference Implementation
+## 8) Python reference implementation
 
 A minimal, platform-agnostic implementation demonstrating the three-stage algorithm. Uses `psutil` for RAM detection and `multiprocessing` for core-level parallelism (substituting for MPI in single-node deployments).
 
@@ -546,13 +534,14 @@ python memory_aware_batcher.py
 ```
 
 Notes:
+
 - `ProcessPoolExecutor` sidesteps the GIL for CPU-bound chunk processing.
 - For true MPI across nodes, replace `ProcessPoolExecutor` with `mpi4py.MPI.COMM_WORLD.Scatter` / `Gather`.
 - The `_process_chunk` worker is the integration point — plug in your ORM / raw SQL update logic there.
 
 <!-- ---
 
-## 9) C++ Reference Implementation
+## 9) C++ reference implementation
 
 A minimal C++ implementation using MPI for core-level distribution. Compile with an MPI-aware compiler (`mpicxx`).
 
@@ -694,32 +683,39 @@ Notes:
 
 ---
 
-## 9) Performance Notes & Pitfalls
+## 9) Performance notes & pitfalls
 
 **RAM management:**
+
 - Always measure, never assume. `import psutil; psutil.virtual_memory()` (Python) give live values.
 - The 10 % overhead (`α`) is a conservative default. In garbage-in-garbage-out style runtimes like Python, consider 25–30 %.
 - Monitor RSS (Resident Set Size) at runtime. If it approaches `RAM_usable`, reduce `batch_size` dynamically.
 
 **Threading:**
+
 - CPython's GIL prevents parallel CPU-bound threads. Use `multiprocessing` or `ProcessPoolExecutor`.
+
 <!-- - In C++, `std::thread` or OpenMP provide true parallelism. Avoid false sharing on cache lines (64-byte alignment). -->
+
 - Thread count beyond core count is only beneficial for I/O-bound workloads.
 
 **MPI considerations:**
+
 - `MPI_Init` / `MPI_Finalize` must bracket all MPI calls.
 - Prefer non-blocking collectives (`MPI_Iscatter`, `MPI_Igather`) for overlapping computation and communication.
 - On a single node, MPI over shared memory (`--mca btl sm,self` in OpenMPI) avoids network stack overhead.
 
 **Disk I/O:**
+
 - NVMe sequential throughput (5.5 GB/s) applies only to large contiguous reads/writes. Database row updates are random-access.
 - Effective random write throughput on NVMe is typically 1.5–2.5 GB/s depending on block size and queue depth.
 - Batch commits should align with database page sizes (typically 8 KB for PostgreSQL, 16 KB for InnoDB) to minimise write amplification.
 - Disk WAL (Write-Ahead Log) flushes are the true bottleneck for transactional databases. Tuning `wal_buffers` (PostgreSQL) or `innodb_log_buffer_size` (MySQL) can help --- logs are huge-space eaters, to keep it stupid and simple.
 
 **Database-specific tips:**
+
 - Use `COPY` (PostgreSQL) or `LOAD DATA INFILE` (MySQL) for bulk inserts — orders of magnitude faster than row-by-row `INSERT`.
-- Wrap each batch in a single transaction. Committing per-row is catastrophically slow.
+- Wrap each batch in a single transaction. Committing each row adds transaction overhead.
 - Disable indexes and constraints during bulk loads, rebuild afterwards.
 - Use `UNLOGGED` tables (PostgreSQL) for intermediate staging if crash-safety is not required during the load.
 

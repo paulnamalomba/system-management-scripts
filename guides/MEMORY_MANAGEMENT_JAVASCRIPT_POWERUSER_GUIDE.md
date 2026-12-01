@@ -1,41 +1,43 @@
-# Memory Management and Execution on Windows — JavaScript (Node.js)
+# Memory management and execution on Windows — JavaScript (Node.js)
 
 **Last updated**: December 13, 2025<br>
 **Author**: [Paul Namalomba](https://github.com/paulnamalomba)<br>
-  - SESKA Computational Engineer<br>
-  - SEAT Backend Developer<br>
-  - Software Developer<br>
-  - PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
+
+- SESKA Computational Engineer<br>
+- SEAT Backend Developer<br>
+- Software Developer<br>
+- PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
 **Contact**: [kabwenzenamalomba@gmail.com](kabwenzenamalomba@gmail.com)<br>
 **Website**: [paulnamalomba.github.io](https://paulnamalomba.github.io)<br>
 <br>
+
 [![Language: JavaScript](https://img.shields.io/badge/Language-JavaScript-yellow.svg)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
 [![Runtime: Node.js](https://img.shields.io/badge/Runtime-Node.js-339933.svg)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-gray.svg)](https://opensource.org/licenses/MIT)
 
-## Overview 
+## Overview
 
 This guide explains how JavaScript handles memory and execution semantics on Windows using the Node.js runtime (V8 engine). It covers value vs reference types, memory allocation (heap-managed objects), copy semantics (shallow vs deep), and nullability (`undefined`/`null`). Examples are provided for typical Node.js usage.
 
 ## Contents
 
-- [Memory Management and Execution on Windows — JavaScript (Node.js)](#memory-management-and-execution-on-windows--javascript-nodejs)
+- [Memory management and execution on Windows — JavaScript (Node.js)](#memory-management-and-execution-on-windows--javascript-nodejs)
   - [Overview](#overview)
   - [Contents](#contents)
-  - [Windows — Run (PowerShell / Command Prompt)](#windows--run-powershell--command-prompt)
+  - [Windows — Run (PowerShell / command prompt)](#windows--run-powershell--command-prompt)
   - [Overview](#overview-1)
   - [Contents](#contents-1)
-  - [1) Data Structures — Primitive vs Object](#1-data-structures--primitive-vs-object)
-  - [2) Storage — V8 Heap \& Stack](#2-storage--v8-heap--stack)
-  - [3) Copy Semantics — Shallow vs Deep](#3-copy-semantics--shallow-vs-deep)
+  - [1) Data structures — primitive vs object](#1-data-structures--primitive-vs-object)
+  - [2) Storage — V8 heap \& stack](#2-storage--v8-heap--stack)
+  - [3) Copy semantics — shallow vs deep](#3-copy-semantics--shallow-vs-deep)
   - [4) Nullability — `undefined` vs `null`](#4-nullability--undefined-vs-null)
-  - [Examples — Runnable Snippets](#examples--runnable-snippets)
-  - [Windows / Node.js Specific Notes](#windows--nodejs-specific-notes)
+  - [Examples — runnable snippets](#examples--runnable-snippets)
+  - [Windows / Node.js specific notes](#windows--nodejs-specific-notes)
   - [References](#references)
 
 ---
 
-## Windows — Run (PowerShell / Command Prompt)
+## Windows — Run (PowerShell / command prompt)
 
 - Install Node.js and run `main.js`:
 
@@ -54,6 +56,7 @@ This guide explains how JavaScript (Node.js V8 engine) handles memory and execut
 ---
 
 ## Contents
+
 - Data Structures: primitive vs object types
 - Storage: V8 heap and stack, hidden classes, optimization
 - Copy semantics: assignment, shallow vs deep copies
@@ -63,7 +66,7 @@ This guide explains how JavaScript (Node.js V8 engine) handles memory and execut
 
 ---
 
-## 1) Data Structures — Primitive vs Object
+## 1) Data structures — primitive vs object
 
 - Primitives: `number`, `string`, `boolean`, `null`, `undefined`, `symbol`, `bigint` — stored by value.
 - Objects: `Object`, `Array`, `Function` — stored as references on the V8 heap.
@@ -81,23 +84,25 @@ obj2.x = 5; // obj1.x also 5
 ```
 
 Notes:
+
 - Strings are immutable; operations create new strings.
 
 ---
 
-## 2) Storage — V8 Heap & Stack
+## 2) Storage — V8 heap & stack
 
 - Primitive values may be stored on the stack or in registers for performance.
 - Objects are allocated on the V8 heap, which is garbage-collected (Mark-and-Sweep, generational).
 - V8 optimizes objects with hidden classes and inline caches to improve property access performance.
 
 Windows/Node specifics:
+
 - Node.js uses V8's memory management; adjust `--max-old-space-size` to change heap size.
 - The event loop drives execution; asynchronous I/O operations do not block JS thread.
 
 ---
 
-## 3) Copy Semantics — Shallow vs Deep
+## 3) Copy semantics — shallow vs deep
 
 - Assignment: primitives copied by value; objects copied by reference.
 - Shallow copy: `Object.assign({}, obj)` or spread `{...obj}` duplicates top-level properties. Nested objects still shared.
@@ -115,6 +120,7 @@ deep.a.b = 3; // orig unchanged
 ```
 
 Pitfalls:
+
 - `JSON`-based cloning loses functions, `undefined`, and special types (Date, Map, Set).
 
 ---
@@ -132,15 +138,16 @@ console.log(x === undefined); // true
 x = null;
 console.log(x === null); // true
 
-const name = user?.profile?.name ?? 'anonymous';
+const name = user?.profile?.name ?? "anonymous";
 ```
 
 Best practices:
+
 - Prefer `undefined` for absent values internally and `null` for intentionally empty API responses, or pick a consistent convention in your codebase.
 
 ---
 
-## Examples — Runnable Snippets
+## Examples — runnable snippets
 
 `main.js`:
 
@@ -168,14 +175,14 @@ console.log(a.x.y); // still 5
 
 // nullish
 let maybe;
-console.log(maybe ?? 'default');
+console.log(maybe ?? "default");
 ```
 
 Run with `node main.js`.
 
 ---
 
-## Windows / Node.js Specific Notes
+## Windows / Node.js specific notes
 
 - Increase memory: `node --max-old-space-size=4096 main.js` (MB) for large data workloads.
 - Use `--trace-gc` and `--inspect` for GC and profiler diagnostics.
@@ -184,7 +191,8 @@ Run with `node main.js`.
 ---
 
 ## References
+
 - V8 blog and docs: https://v8.dev/
 - Node.js docs: https://nodejs.org/
 
-*End of JavaScript guide.*
+_End of JavaScript guide._

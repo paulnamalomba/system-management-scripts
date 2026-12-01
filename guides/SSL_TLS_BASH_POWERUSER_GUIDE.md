@@ -1,11 +1,12 @@
-# SSL/TLS PowerUser Guide (Bash)
+# SSL/TLS PowerUser guide (Bash)
 
 **Last updated**: December 04, 2025<br>
 **Author**: [Paul Namalomba](https://github.com/paulnamalomba)<br>
-  - SESKA Computational Engineer<br>
-  - SEAT Backend Developer<br>
-  - Software Developer<br>
-  - PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
+
+- SESKA Computational Engineer<br>
+- SEAT Backend Developer<br>
+- Software Developer<br>
+- PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
 **Contact**: [kabwenzenamalomba@gmail.com](kabwenzenamalomba@gmail.com)<br>
 **Website**: [paulnamalomba.github.io](https://paulnamalomba.github.io)<br>
 <br>
@@ -15,28 +16,28 @@
 
 ## Overview
 
-SSL/TLS provides encrypted communication channels for secure data transmission. This guide covers certificate generation, management, and verification using Bash and OpenSSL on Linux systems. Power users need to understand certificate lifecycle management, cipher suite configuration, and security best practices for production deployments.
+SSL/TLS provides encrypted communication channels for secure data transmission. This guide covers certificate generation, management, and verification using Bash and OpenSSL on Linux systems. Production considerations include certificate lifecycle management, cipher suite configuration, and security best practices for production deployments.
 
 ## Contents
 
-- [SSL/TLS PowerUser Guide (Bash)](#ssltls-poweruser-guide-bash)
+- [SSL/TLS PowerUser guide (Bash)](#ssltls-poweruser-guide-bash)
   - [Overview](#overview)
   - [Contents](#contents)
   - [Quickstart](#quickstart)
-  - [Key Concepts](#key-concepts)
-  - [Configuration and Best Practices](#configuration-and-best-practices)
-  - [Security Considerations](#security-considerations)
+  - [Key concepts](#key-concepts)
+  - [Configuration and best practices](#configuration-and-best-practices)
+  - [Security considerations](#security-considerations)
   - [Examples](#examples)
-    - [Generate Self-Signed Certificate with SAN](#generate-self-signed-certificate-with-san)
-    - [Create Certificate Signing Request (CSR) for Production](#create-certificate-signing-request-csr-for-production)
-    - [Convert Certificate Formats and Bundle](#convert-certificate-formats-and-bundle)
-    - [Test TLS Connection and Cipher Suites](#test-tls-connection-and-cipher-suites)
-    - [Verify Certificate Chain and Revocation](#verify-certificate-chain-and-revocation)
-    - [Automate Certificate Renewal with Let's Encrypt](#automate-certificate-renewal-with-lets-encrypt)
-    - [Monitor Certificate Expiration](#monitor-certificate-expiration)
+    - [Generate Self-Signed certificate with SAN](#generate-self-signed-certificate-with-san)
+    - [Create certificate signing request (CSR) for production](#create-certificate-signing-request-csr-for-production)
+    - [Convert certificate formats and bundle](#convert-certificate-formats-and-bundle)
+    - [Test TLS connection and cipher suites](#test-tls-connection-and-cipher-suites)
+    - [Verify certificate chain and revocation](#verify-certificate-chain-and-revocation)
+    - [Automate certificate renewal with let's encrypt](#automate-certificate-renewal-with-lets-encrypt)
+    - [Monitor certificate expiration](#monitor-certificate-expiration)
   - [Troubleshooting](#troubleshooting)
-  - [Performance and Tuning](#performance-and-tuning)
-  - [References and Further Reading](#references-and-further-reading)
+  - [Performance and tuning](#performance-and-tuning)
+  - [References and further reading](#references-and-further-reading)
 
 ---
 
@@ -49,7 +50,7 @@ SSL/TLS provides encrypted communication channels for secure data transmission. 
 5. **Test TLS connection**: `openssl s_client -connect example.com:443 -showcerts`
 6. **Convert formats**: `openssl pkcs12 -export -out certificate.pfx -inkey key.pem -in cert.pem`
 
-## Key Concepts
+## Key concepts
 
 - **Certificate Authority (CA)**: Trusted entity that issues digital certificates; root CAs are pre-installed in `/etc/ssl/certs/` or `/etc/pki/tls/certs/`
 - **Private/Public Key Pair**: Asymmetric cryptography foundation; private key signs/decrypts, public key verifies/encrypts
@@ -58,9 +59,10 @@ SSL/TLS provides encrypted communication channels for secure data transmission. 
 - **Cipher Suites**: Combination of key exchange, authentication, encryption, and MAC algorithms negotiated during TLS handshake
 - **TLS Versions**: Use TLS 1.2+ exclusively; TLS 1.0/1.1 and SSL 2.0/3.0 are deprecated and insecure
 
-## Configuration and Best Practices
+## Configuration and best practices
 
 **OpenSSL Configuration File** (`/etc/ssl/openssl.cnf` or `~/.openssl.cnf`):
+
 ```ini
 [req]
 default_bits = 4096
@@ -87,6 +89,7 @@ IP.1 = 192.168.1.100
 ```
 
 **Best Practices**:
+
 - Use 4096-bit RSA keys or 256-bit ECDSA keys minimum
 - Set certificate validity to 397 days maximum (browser requirement)
 - Always include Subject Alternative Names (SANs) for hostnames
@@ -94,7 +97,7 @@ IP.1 = 192.168.1.100
 - Use Hardware Security Modules (HSMs) for production CA keys
 - Implement certificate rotation 30 days before expiration
 
-## Security Considerations
+## Security considerations
 
 1. **Private Key Protection**: Store keys in `/etc/ssl/private/` with 600 permissions; never commit to version control
 2. **Certificate Pinning**: Pin certificates in applications to prevent MITM attacks with rogue CAs
@@ -105,6 +108,7 @@ IP.1 = 192.168.1.100
 7. **Certificate Transparency**: Monitor CT logs for unauthorized certificate issuance for your domains
 
 **Nginx TLS Hardening**:
+
 ```nginx
 ssl_protocols TLSv1.2 TLSv1.3;
 ssl_ciphers 'ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305';
@@ -117,7 +121,7 @@ ssl_stapling_verify on;
 
 ## Examples
 
-### Generate Self-Signed Certificate with SAN
+### Generate Self-Signed certificate with SAN
 
 Generate a self-signed certificate with Subject Alternative Names for local development, valid for one year with 4096-bit RSA key.
 
@@ -165,7 +169,7 @@ chmod 644 certificate.crt
 openssl x509 -in certificate.crt -text -noout | grep -A2 "Subject Alternative Name"
 ```
 
-### Create Certificate Signing Request (CSR) for Production
+### Create certificate signing request (CSR) for production
 
 Create a CSR for submission to a Certificate Authority with proper organizational details and multiple SANs for production domain.
 
@@ -212,7 +216,7 @@ openssl req -in production.csr -noout -text | grep -E "Subject:|DNS:"
 echo "CSR generated successfully. Submit production.csr to your CA."
 ```
 
-### Convert Certificate Formats and Bundle
+### Convert certificate formats and bundle
 
 Convert between PEM and PFX formats, create certificate bundles with intermediate CAs, and set password protection for distribution.
 
@@ -245,7 +249,7 @@ openssl crl2pkcs7 -nocrl -certfile full-chain.pem | \
     openssl pkcs7 -print_certs -noout
 ```
 
-### Test TLS Connection and Cipher Suites
+### Test TLS connection and cipher suites
 
 Test TLS connectivity, enumerate supported cipher suites, and verify certificate chain for a remote server.
 
@@ -280,7 +284,7 @@ echo | openssl s_client -connect example.com:443 \
     -cipher ECDHE-RSA-AES256-GCM-SHA384 -servername example.com
 ```
 
-### Verify Certificate Chain and Revocation
+### Verify certificate chain and revocation
 
 Verify certificate chain against CA bundle, check OCSP revocation status, and validate certificate properties.
 
@@ -312,7 +316,7 @@ echo "SHA256 Fingerprint: $fingerprint"
 openssl verify -show_chain -CAfile ca-bundle.pem certificate.crt
 ```
 
-### Automate Certificate Renewal with Let's Encrypt
+### Automate certificate renewal with let's encrypt
 
 Automate certificate issuance and renewal using Certbot for Let's Encrypt, with post-renewal hooks for service reloads.
 
@@ -349,7 +353,7 @@ sudo certbot certificates
 sudo certbot revoke --cert-path /etc/letsencrypt/live/example.com/cert.pem
 ```
 
-### Monitor Certificate Expiration
+### Monitor certificate expiration
 
 Create automated monitoring script to check certificate expiration dates and send alerts for certificates expiring within 30 days.
 
@@ -366,15 +370,15 @@ LOG_FILE="/var/log/cert-monitor.log"
 check_cert() {
     local cert_file=$1
     local expiry_date=$(openssl x509 -in "$cert_file" -noout -enddate 2>/dev/null | cut -d= -f2)
-    
+
     if [ -z "$expiry_date" ]; then
         return
     fi
-    
+
     local expiry_epoch=$(date -d "$expiry_date" +%s)
     local current_epoch=$(date +%s)
     local days_left=$(( ($expiry_epoch - $current_epoch) / 86400 ))
-    
+
     if [ $days_left -lt 0 ]; then
         echo "EXPIRED: $cert_file (expired $((-days_left)) days ago)" | tee -a "$LOG_FILE"
     elif [ $days_left -lt $WARNING_DAYS ]; then
@@ -391,7 +395,7 @@ done
 check_remote() {
     local host=$1
     local port=${2:-443}
-    
+
     echo | openssl s_client -connect "$host:$port" -servername "$host" 2>/dev/null | \
         openssl x509 -noout -dates 2>/dev/null
 }
@@ -403,40 +407,47 @@ check_remote "example.com" 443
 ## Troubleshooting
 
 **Certificate Verification Failures**:
+
 - **Error**: "unable to get local issuer certificate"
   - **Cause**: Missing intermediate CA certificates in chain
   - **Fix**: Download intermediate certificates and create bundle: `cat cert.crt intermediate.crt > bundle.crt`
 
 **Private Key Mismatch**:
+
 - **Error**: "key values mismatch"
   - **Cause**: Private key doesn't match certificate public key
   - **Fix**: Compare modulus: `openssl x509 -noout -modulus -in cert.crt | openssl md5` vs `openssl rsa -noout -modulus -in key.pem | openssl md5`
 
 **Certificate Expired**:
+
 - **Error**: "certificate has expired"
   - **Check**: `openssl x509 -in cert.crt -noout -dates`
   - **Fix**: Renew certificate before expiration; automate with Let's Encrypt
 
 **Common Logs to Check**:
+
 - Nginx: `/var/log/nginx/error.log` for SSL handshake failures
 - Apache: `/var/log/apache2/error.log` or `/var/log/httpd/error_log`
 - System logs: `journalctl -u nginx -n 100` or `/var/log/syslog`
 - OpenSSL debug: Add `-debug` or `-msg` flags to s_client
 
 **Permission Errors**:
+
 - **Error**: "Permission denied" when reading private key
   - **Fix**: `sudo chmod 600 /path/to/private.key && sudo chown root:root /path/to/private.key`
 - **Error**: Nginx can't read certificate
   - **Fix**: Ensure nginx user has read permissions: `sudo chmod 644 /path/to/cert.crt`
 
-## Performance and Tuning
+## Performance and tuning
 
 **Key Size vs Performance**:
+
 - RSA 2048-bit: Baseline performance, adequate for most use cases
 - RSA 4096-bit: 7x slower key generation, 2x slower handshakes, recommended for CA and long-lived certificates
 - ECDSA P-256: Faster handshakes than RSA, smaller key sizes, use for high-throughput servers
 
 **Session Resumption**:
+
 ```nginx
 # Nginx configuration for session caching
 ssl_session_cache shared:SSL:50m;
@@ -445,6 +456,7 @@ ssl_session_tickets on;
 ```
 
 **OCSP Stapling**:
+
 ```nginx
 # Nginx OCSP stapling configuration
 ssl_stapling on;
@@ -455,12 +467,14 @@ resolver_timeout 5s;
 ```
 
 **Hardware Acceleration**:
+
 - Use AES-NI CPU instructions for AES-GCM cipher suites (10x faster)
 - Verify support: `grep -o aes /proc/cpuinfo | uniq`
 - Test performance: `openssl speed -evp aes-256-gcm`
 - Offload to dedicated crypto hardware for >10Gbps workloads
 
 **Monitoring Commands**:
+
 ```bash
 # Measure TLS handshake time
 time echo | openssl s_client -connect example.com:443 -servername example.com 2>/dev/null
@@ -475,10 +489,10 @@ ss -tan | grep ':443' | wc -l
 watch -n 1 'ss -tan | grep ":443.*ESTABLISHED" | wc -l'
 ```
 
-## References and Further Reading
+## References and further reading
 
 - [OpenSSL Documentation](https://www.openssl.org/docs/) - Official OpenSSL command reference and library documentation
 - [Mozilla SSL Configuration Generator](https://ssl-config.mozilla.org/) - Generate secure TLS configs for web servers and apps
-- [SSL Labs Server Test](https://www.ssllabs.com/ssltest/) - Comprehensive TLS/SSL server configuration analysis
+- [SSL Labs Server Test](https://www.ssllabs.com/ssltest/) - TLS/SSL server configuration analysis
 - [RFC 8446 - TLS 1.3](https://datatracker.ietf.org/doc/html/rfc8446) - Latest TLS protocol specification
 - [Let's Encrypt Documentation](https://letsencrypt.org/docs/) - Free, automated certificate authority documentation

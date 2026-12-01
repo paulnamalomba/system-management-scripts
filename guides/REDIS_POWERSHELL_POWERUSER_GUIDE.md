@@ -1,40 +1,42 @@
-# REDIS PowerUser Guide (PowerShell)
+# REDIS PowerUser guide (PowerShell)
 
 **Last updated**: December 04, 2025<br>
 **Author**: [Paul Namalomba](https://github.com/paulnamalomba)<br>
-  - SESKA Computational Engineer<br>
-  - SEAT Backend Developer<br>
-  - Software Developer<br>
-  - PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
+
+- SESKA Computational Engineer<br>
+- SEAT Backend Developer<br>
+- Software Developer<br>
+- PhD Candidate (Civil Engineering Spec. Computational and Applied Mechanics)<br>
 **Contact**: [kabwenzenamalomba@gmail.com](kabwenzenamalomba@gmail.com)<br>
 **Website**: [paulnamalomba.github.io](https://paulnamalomba.github.io)<br>
 <br>
+
 [![Framework](https://img.shields.io/badge/Redis-7.x-red.svg)](https://redis.io/docs/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-gray.svg)](https://opensource.org/licenses/MIT)
 
 ## Overview
 
-Redis is an in-memory data structure store used as a database, cache, message broker, and streaming engine. This guide covers installation, data structures, persistence, clustering, and performance optimization using PowerShell on Windows. Power users need to understand memory management, eviction policies, replication, and pub/sub patterns for production deployments.
+Redis is an in-memory data structure store used as a database, cache, message broker, and streaming engine. This guide covers installation, data structures, persistence, clustering, and performance optimization using PowerShell on Windows. Production considerations include memory management, eviction policies, replication, and pub/sub patterns for production deployments.
 
 ## Contents
 
-- [REDIS PowerUser Guide (PowerShell)](#redis-poweruser-guide-powershell)
+- [REDIS PowerUser guide (PowerShell)](#redis-poweruser-guide-powershell)
   - [Overview](#overview)
   - [Contents](#contents)
   - [Quickstart](#quickstart)
-  - [Key Concepts](#key-concepts)
-  - [Configuration and Best Practices](#configuration-and-best-practices)
-  - [Security Considerations](#security-considerations)
+  - [Key concepts](#key-concepts)
+  - [Configuration and best practices](#configuration-and-best-practices)
+  - [Security considerations](#security-considerations)
   - [Examples](#examples)
-    - [Install and Configure Redis on Windows](#install-and-configure-redis-on-windows)
-    - [Basic Data Operations](#basic-data-operations)
-    - [Pub/Sub Messaging Pattern](#pubsub-messaging-pattern)
-    - [Pipelining and Transactions](#pipelining-and-transactions)
-    - [Backup and Persistence](#backup-and-persistence)
-    - [Monitoring and Statistics](#monitoring-and-statistics)
+    - [Install and configure Redis on Windows](#install-and-configure-redis-on-windows)
+    - [Basic data operations](#basic-data-operations)
+    - [Pub/sub messaging pattern](#pubsub-messaging-pattern)
+    - [Pipelining and transactions](#pipelining-and-transactions)
+    - [Backup and persistence](#backup-and-persistence)
+    - [Monitoring and statistics](#monitoring-and-statistics)
   - [Troubleshooting](#troubleshooting)
-  - [Performance and Tuning](#performance-and-tuning)
-  - [References and Further Reading](#references-and-further-reading)
+  - [Performance and tuning](#performance-and-tuning)
+  - [References and further reading](#references-and-further-reading)
 
 ---
 
@@ -47,7 +49,7 @@ Redis is an in-memory data structure store used as a database, cache, message br
 5. **Set a key**: `redis-cli SET mykey "Hello Redis"`
 6. **Get a key**: `redis-cli GET mykey`
 
-## Key Concepts
+## Key concepts
 
 - **In-Memory Storage**: All data stored in RAM for sub-millisecond latency; optional persistence to disk
 - **Data Structures**: Strings, Lists, Sets, Sorted Sets, Hashes, Bitmaps, HyperLogLogs, Streams
@@ -56,9 +58,10 @@ Redis is an in-memory data structure store used as a database, cache, message br
 - **Pub/Sub**: Publish/subscribe messaging pattern for real-time event distribution
 - **Transactions**: MULTI/EXEC commands for atomic execution of command batches
 
-## Configuration and Best Practices
+## Configuration and best practices
 
 **redis.windows.conf** (located in installation directory):
+
 ```ini
 # Network
 bind 127.0.0.1
@@ -90,6 +93,7 @@ requirepass StrongPassword123!
 ```
 
 **Best Practices**:
+
 - Set `maxmemory` to 75% of available RAM
 - Use `allkeys-lru` eviction policy for caching scenarios
 - Enable both RDB and AOF for maximum durability
@@ -97,7 +101,7 @@ requirepass StrongPassword123!
 - Use pipelining for batch operations
 - Monitor memory usage and fragmentation ratio
 
-## Security Considerations
+## Security considerations
 
 1. **Authentication**: Always set `requirepass` in production; use strong passwords
 2. **Network Binding**: Bind to localhost (`127.0.0.1`) or specific interfaces; never `0.0.0.0` without firewall
@@ -108,6 +112,7 @@ requirepass StrongPassword123!
 7. **Regular Updates**: Keep Redis updated to patch security vulnerabilities
 
 **Rename Dangerous Commands**:
+
 ```ini
 rename-command FLUSHDB ""
 rename-command FLUSHALL ""
@@ -117,7 +122,7 @@ rename-command SHUTDOWN "SHUTDOWN_5c4e1d3f"
 
 ## Examples
 
-### Install and Configure Redis on Windows
+### Install and configure Redis on Windows
 
 Download, install, and configure Redis as a Windows service with basic security settings.
 
@@ -166,7 +171,7 @@ Get-Service Redis | Select-Object Name, Status, StartType
 redis-cli -a StrongPassword123! ping
 ```
 
-### Basic Data Operations
+### Basic data operations
 
 Perform CRUD operations with different Redis data structures using redis-cli.
 
@@ -214,7 +219,7 @@ redis-cli TTL session:token
 redis-cli KEYS "user:*"  # Use SCAN in production
 ```
 
-### Pub/Sub Messaging Pattern
+### Pub/sub messaging pattern
 
 Implement publish/subscribe messaging for real-time event distribution across applications.
 
@@ -252,7 +257,7 @@ redis-cli UNSUBSCRIBE news
 redis-cli PUNSUBSCRIBE "event:*"
 ```
 
-### Pipelining and Transactions
+### Pipelining and transactions
 
 Use pipelining for batch operations and transactions for atomic command execution.
 
@@ -290,7 +295,7 @@ EXEC
 EOF
 ```
 
-### Backup and Persistence
+### Backup and persistence
 
 Configure and manage RDB snapshots and AOF files for data durability.
 
@@ -348,7 +353,7 @@ $trigger = New-ScheduledTaskTrigger -Daily -At 2am
 Register-ScheduledTask -Action $action -Trigger $trigger -TaskName "Redis Daily Backup" -Description "Daily Redis backup"
 ```
 
-### Monitoring and Statistics
+### Monitoring and statistics
 
 Monitor Redis performance, memory usage, and client connections.
 
@@ -384,30 +389,30 @@ while (`$true) {
     Clear-Host
     Write-Host '=== Redis Monitoring ===' -ForegroundColor Cyan
     Write-Host ''
-    
+
     # Memory usage
     `$memInfo = redis-cli -a StrongPassword123! INFO memory | Select-String 'used_memory_human|maxmemory_human'
     Write-Host 'Memory:' -ForegroundColor Yellow
     `$memInfo
     Write-Host ''
-    
+
     # Connected clients
     `$clients = redis-cli -a StrongPassword123! INFO clients | Select-String 'connected_clients'
     Write-Host 'Clients:' -ForegroundColor Yellow
     `$clients
     Write-Host ''
-    
+
     # Keyspace
     `$keyspace = redis-cli -a StrongPassword123! INFO keyspace
     Write-Host 'Keyspace:' -ForegroundColor Yellow
     `$keyspace
     Write-Host ''
-    
+
     # Stats
     `$stats = redis-cli -a StrongPassword123! INFO stats | Select-String 'total_commands_processed|total_connections_received'
     Write-Host 'Stats:' -ForegroundColor Yellow
     `$stats
-    
+
     Start-Sleep -Seconds 2
 }
 "@
@@ -420,6 +425,7 @@ Set-Content -Path "C:\Scripts\redis-monitor.ps1" -Value $script
 ## Troubleshooting
 
 **Connection Refused**:
+
 - **Error**: "Could not connect to Redis"
   - **Check service**: `Get-Service Redis`
   - **Start service**: `Start-Service Redis`
@@ -427,29 +433,34 @@ Set-Content -Path "C:\Scripts\redis-monitor.ps1" -Value $script
   - **Check logs**: `Get-Content "C:\Redis\redis.log" -Tail 50`
 
 **Authentication Errors**:
+
 - **Error**: "NOAUTH Authentication required"
   - **Set password env var**: `$env:REDISCLI_AUTH = "YourPassword"`
   - **Use -a flag**: `redis-cli -a YourPassword PING`
 
 **Out of Memory**:
+
 - **Error**: "OOM command not allowed when used memory > 'maxmemory'"
   - **Check memory**: `redis-cli INFO memory`
   - **Increase maxmemory**: `redis-cli CONFIG SET maxmemory 4gb`
   - **Change eviction policy**: `redis-cli CONFIG SET maxmemory-policy allkeys-lru`
 
 **Slow Commands**:
+
 - **Check slow log**: `redis-cli SLOWLOG GET 10`
 - **Identify O(N) commands**: Avoid KEYS, use SCAN instead
 - **Optimize data structures**: Use appropriate data types for use case
 
 **Common Logs**:
+
 - Redis log file: `C:\Redis\redis.log` (if configured)
 - Windows Event Viewer: Application logs
 - Monitor commands: Use `redis-cli MONITOR` sparingly (impacts performance)
 
-## Performance and Tuning
+## Performance and tuning
 
 **Memory Optimization**:
+
 ```ini
 # redis.windows.conf
 maxmemory 2gb
@@ -466,6 +477,7 @@ zset-max-ziplist-value 64
 ```
 
 **Persistence Tuning**:
+
 ```ini
 # RDB - less frequent saves for better performance
 save 900 1
@@ -485,6 +497,7 @@ Use StackExchange.Redis or similar libraries with connection pooling in applicat
 
 **Pipelining**:
 Batch multiple commands to reduce network round trips:
+
 ```powershell
 # Instead of multiple individual commands
 $commands = 1..1000 | ForEach-Object { "SET key:$_ value$_" }
@@ -492,6 +505,7 @@ $commands -join "`n" | redis-cli --pipe
 ```
 
 **Monitoring Commands**:
+
 ```powershell
 # Get latency statistics
 redis-cli -a StrongPassword123! --latency
@@ -507,9 +521,9 @@ redis-benchmark -a StrongPassword123! -t set,get -n 100000 -q
 redis-cli -a StrongPassword123! INFO stats | Select-String "keyspace_hits|keyspace_misses"
 ```
 
-## References and Further Reading
+## References and further reading
 
-- [Redis Documentation](https://redis.io/docs/) - Official comprehensive Redis documentation
+- [Redis Documentation](https://redis.io/docs/) - Official Redis documentation
 - [Redis Commands Reference](https://redis.io/commands) - Complete command reference with examples
 - [Redis Best Practices](https://redis.io/topics/best-practices) - Official best practices guide
 - [StackExchange.Redis](https://stackexchange.github.io/StackExchange.Redis/) - Popular .NET Redis client
